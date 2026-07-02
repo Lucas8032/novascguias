@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Verificação de segurança</title>
+<meta name="description" content="Confirme que você é uma pessoa real antes de acessar o portal." />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background-color: #ececec;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+
+  /* Quadrado externo (moldura) com borda em gradiente + glow */
+  .outer-box {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    background: #f3f4f6;
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.4) inset,
+      0 10px 30px -10px rgba(59,130,246,0.45),
+      0 4px 12px rgba(0,0,0,0.08);
+  }
+  .outer-box::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    padding: 2px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6 45%, #06b6d4 100%);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
+    pointer-events: none;
+  }
+  @keyframes glowPulse {
+    0%, 100% { box-shadow: 0 0 0 1px rgba(255,255,255,0.4) inset, 0 10px 30px -10px rgba(59,130,246,0.45), 0 4px 12px rgba(0,0,0,0.08); }
+    50% { box-shadow: 0 0 0 1px rgba(255,255,255,0.4) inset, 0 14px 36px -8px rgba(139,92,246,0.55), 0 4px 12px rgba(0,0,0,0.08); }
+  }
+  .outer-box { animation: glowPulse 4s ease-in-out infinite; }
+
+  .card {
+    width: 100%;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    overflow: hidden;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 18px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .header svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .header span {
+    font-size: 15px;
+    font-weight: 600;
+    color: #111827;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .content { padding: 14px 18px 18px; }
+  .content p.intro { font-size: 13px; color: #374151; margin: 0 0 10px; line-height: 1.4; }
+  .content p.note { font-size: 11.5px; color: #6b7280; margin: 0 0 14px; line-height: 1.4; }
+
+  .captcha {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    padding: 10px 14px;
+  }
+  .check-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .check-box {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 2px solid #c1c1c1;
+    border-radius: 2px;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  .check-box input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    margin: 0;
+  }
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #9ca3af;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .check-text {
+    font-size: 14px;
+    color: #1f2937;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 8px;
+    color: #6b7280;
+    line-height: 1.1;
+    flex-shrink: 0;
+  }
+  .brand img { width: 32px; height: 32px; }
+  .brand .name { font-weight: 600; color: #4b5563; font-size: 10px; margin-top: 2px; }
+
+  @media (max-width: 380px) {
+    .outer-box { padding: 12px; border-radius: 14px; }
+    .header { padding: 12px 14px; }
+    .header span { font-size: 14px; }
+    .content { padding: 12px 14px 14px; }
+    .captcha { padding: 8px 10px; gap: 8px; }
+    .check-text { font-size: 13px; }
+    .brand img { width: 28px; height: 28px; }
+    .brand .name { font-size: 9px; }
+  }
+</style>
+</head>
+<body>
+  <div class="outer-box">
+    <div class="card">
+      <div class="header">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#3b82f6">
+          <path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
+        </svg>
+        <span>Verificação de segurança</span>
+      </div>
+      <div class="content">
+        <p class="intro">Para sua proteção, precisamos confirmar que você é uma pessoa real antes de acessar o portal.</p>
+        <p class="note">Marque a caixa abaixo para concluir a verificação. Em seguida, você será redirecionado automaticamente.</p>
+        <div class="captcha">
+          <label class="check-label">
+            <span class="check-box" id="checkBox">
+              <input type="checkbox" id="robotCheck" />
+            </span>
+            <span class="check-text">Não sou um robô</span>
+          </label>
+          <div class="brand">
+            <img src="https://www.gstatic.com/recaptcha/api2/logo_48.png" alt="" />
+            <div class="name">reCAPTCHA</div>
+            <div>Privacidade - Termos</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const checkbox = document.getElementById('robotCheck');
+  const box = document.getElementById('checkBox');
+  checkbox.addEventListener('change', function () {
+    if (!checkbox.checked) return;
+    checkbox.disabled = true;
+    box.innerHTML = '<span class="spinner"></span>';
+    setTimeout(function () {
+      box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><polyline points="20 6 9 17 4 12"/></svg>';
+      window.location.href = 'https://veiculosguias-digital.com/sc';
+    }, 1500);
+  });
+</script>
+</body>
+</html>
